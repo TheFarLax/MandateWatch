@@ -1,8 +1,0 @@
-node_modules/
-dist/
-artifacts/
-__pycache__/
-.pytest_cache/
-.venv/
-.env*
-*.private.json
