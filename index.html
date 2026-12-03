@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Trace DAO-approved funding to Ethereum Safe payments and inspect GenLayer's evidence-backed assessment history.">
+  <meta name="theme-color" content="#f7f7f3">
+  <link rel="icon" href="/brand.png" type="image/png">
+  <title>MandateWatch — Treasury accountability</title>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to workspace</a>
+  <header class="top">
+    <div class="shell top-inner">
+      <a href="#review" class="brand"><img src="/brand.png" width="37" height="37" alt=""><span>Mandate<span class="brand-accent">Watch</span></span></a>
+      <nav aria-label="Workspace">
+        <a href="#review" data-route="review">Review desk</a>
+        <a href="#governance" data-route="governance">Governance</a>
+        <a href="#treasury" data-route="treasury">Treasury</a>
+        <a href="#records" data-route="records">Assessments</a>
+      </nav>
+      <button id="wallet" type="button" class="button wallet">Connect wallet</button>
+    </div>
+  </header>
+  <main id="main" class="shell" tabindex="-1">
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <div id="pending" class="pending" hidden>
+      <span id="pending-label"></span><a id="pending-tx" target="_blank" rel="noopener noreferrer">View transaction</a><button id="resume" type="button" class="button small secondary">Check status</button>
+    </div>
+    <section id="pane-review" data-pane="review">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow">Treasury accountability</p>
+          <h1 id="hero-title">From mandate<br>to payment.</h1>
+          <p class="hero-desc">Trace a DAO vote to the exact Safe transfer. Read the proposal, inspect the receipt, and verify the GenLayer assessment.</p>
+          <div class="hero-actions">
+            <a href="#review-desk" class="button primary">Browse cases</a>
+            <a href="#treasury" class="button secondary">Inspect a payment</a>
+          </div>
+        </div>
+        <picture class="hero-art">
+          <source srcset="/mandatewatch-hero-small.webp 672w, /mandatewatch-hero.webp 1344w" sizes="(max-width: 720px) 94vw, (max-width: 1000px) 48vw, 620px" type="image/webp">
+          <img src="/mandatewatch-hero.webp" width="1344" height="896" fetchpriority="high" alt="">
+        </picture>
+      </section>
+      <aside class="scope-strip" aria-label="Assessment coverage">
+        <dl class="scope-list">
+          <div><dt>DAO profile</dt><dd>Balancer DAO</dd></div>
+          <div><dt>Treasury evidence</dt><dd>Ethereum Mainnet</dd></div>
+          <div><dt>Verdict registry</dt><dd><a id="hero-contract" target="_blank" rel="noopener noreferrer">GenLayer Studionet</a></dd></div>
+        </dl>
+      </aside>
+      <div class="desk-header" id="review-desk">
+        <div><h2>Review desk</h2><p>Trace the evidence behind each treasury payment.</p></div>
+        <span id="case-count" class="quiet"></span>
+      </div>
+      <div class="workspace">
+        <aside class="case-rail" aria-label="Curated cases">
+          <div class="rail-header">
+            <label for="case-search">Filter cases</label>
+            <input id="case-search" placeholder="Proposal, mandate or amount">
+          </div>
+          <div id="case-list" class="case-list"></div>
+        </aside>
+        <article id="case-detail" class="case-detail" aria-live="polite"></article>
+      </div>
+    </section>
+    <section id="pane-governance" data-pane="governance" hidden>
+      <div class="page-heading"><p class="eyebrow accent">SNAPSHOT HUB</p><h1>Governance</h1><p>Find a public DAO and inspect its votes. The assessment registry supports the reviewed Balancer Mainnet Safe.</p></div>
+      <form id="space-form" class="toolbar">
+        <label class="field"><span>DAO name or Snapshot space ID</span><input id="space-query" placeholder="Balancer, CoW, or ens.eth" maxlength="100" autocomplete="off"></label>
+        <button type="submit" class="button dark">Search DAOs</button>
+      </form>
+      <div id="space-results" class="space-results" aria-live="polite"></div>
+      <div class="pane-heading"><h2 id="proposal-heading">Balancer proposals</h2><button id="proposals-refresh" type="button" class="button secondary">Load proposals</button></div>
+      <div id="proposals" class="data-section" aria-live="polite"><p class="muted">Choose a DAO to load its closed votes.</p></div>
+    </section>
+    <section id="pane-treasury" data-pane="treasury" hidden>
+      <div class="page-heading"><p class="eyebrow accent">ETHEREUM MAINNET</p><h1>Treasury</h1><p>Inspect a Safe execution, select an outgoing transfer, and attach the mandate you want validators to assess.</p></div>
+      <div class="two-col">
+        <section class="panel">
+          <div class="panel-title"><h2>Inspect execution</h2><a id="safe-link" target="_blank" rel="noopener noreferrer">Open Safe</a></div>
+          <form id="inspect-form">
+            <label class="field"><span>Ethereum transaction hash</span><input id="inspect-tx" required autocomplete="off" spellcheck="false" maxlength="66" placeholder="0x…"></label>
+            <button type="submit" class="button dark">Inspect transaction</button>
+          </form>
+          <div id="transfer-results" class="data-section" aria-live="polite"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-title"><h2>Request assessment</h2><span class="quiet">Studionet</span></div>
+          <form id="assess-form">
+            <label class="field"><span>Ethereum transaction hash</span><input id="tx" required autocomplete="off" spellcheck="false" maxlength="66" placeholder="0x…"></label>
+            <label class="field"><span>Ethereum block log index</span><input id="log-index" type="number" min="0" max="4294967295" required placeholder="288"></label>
+            <label class="field"><span>Snapshot proposal ID <span class="muted">(optional)</span></span><input id="candidate" autocomplete="off" spellcheck="false" maxlength="66" placeholder="0x…"></label>
+            <p class="hint">Leave the proposal blank if public authority is unclear. A funded Studionet wallet pays the quoted network deposit.</p>
+            <button id="submit-assessment" type="submit" class="button dark">Submit assessment</button>
+          </form>
+        </section>
+      </div>
+      <div id="candidate-results" class="data-section" aria-live="polite"></div>
+      <div class="pane-heading"><h2>Recent Safe executions</h2><button type="button" class="button secondary" id="safe-refresh">Load executions</button></div>
+      <div id="safe-results" class="data-section" aria-live="polite"></div>
+    </section>
+    <section id="pane-records" data-pane="records" hidden>
+      <div class="page-heading"><p class="eyebrow accent">GENLAYER STUDIONET</p><h1>Assessments</h1><p>Read finalized verdicts, inspect citations and see the full revision history for a transfer.</p></div>
+      <form class="toolbar" id="record-form">
+        <label class="field"><span>Assessment ID</span><input id="record-id" maxlength="64" autocomplete="off" spellcheck="false" placeholder="64-character report ID" required></label>
+        <button type="submit" class="button dark">Find assessment</button>
+        <button id="record-refresh" type="button" class="button secondary">Load recent</button>
+      </form>
+      <div id="record-list" class="data-section" aria-live="polite"></div>
+      <article id="record-detail" class="record-detail" aria-live="polite"></article>
+    </section>
+  </main>
+  <footer class="shell footer">
+    <span>MandateWatch</span>
+    <a href="https://docs.balancer.fi/concepts/governance/process.html" target="_blank" rel="noopener noreferrer">Balancer governance process</a>
+    <a href="./PORTAL.md" download>Portal submission</a>
+    <a href="https://mandatewatch.speedykayak32.chatgpt.site/MandateWatch.zip" download>Download source ZIP</a>
+  </footer>
+  <script type="module" src="/src/app.mjs"></script>
+</body>
+</html>

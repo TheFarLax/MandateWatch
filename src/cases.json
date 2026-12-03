@@ -1,0 +1,266 @@
+[
+  {
+    "id": "grants-q4",
+    "label": "Grants Q4 top-up",
+    "context": "Direct funding",
+    "proposal": {
+      "id": "0xafca9352e403cf6ddb5a1f99f2ba2f364f5facf7c60ce93415aae1516576f55c",
+      "title": "[BIP-705] Fund Balancer Grants Q4 2024",
+      "choices": [
+        "Yes, let's do it",
+        "No, this is not the way",
+        "Abstain"
+      ],
+      "scores": [
+        2896017.497818112,
+        0,
+        0
+      ],
+      "quorum": 2000000,
+      "state": "closed",
+      "end": 1727719200,
+      "start": 1727373600,
+      "ipfs": "bafkreidxn6l22g2fzzfhoi24cczqmzdqvpk2s5wewibczjkklhoewk62km"
+    },
+    "candidate": "0xafca9352e403cf6ddb5a1f99f2ba2f364f5facf7c60ce93415aae1516576f55c",
+    "counter_candidate": null,
+    "transfer": {
+      "tx": "0x92ad1b6f19590abba7c0cc781ae4ce787a82dc95f0d2618c629ddfa61eb715aa",
+      "log_index": 288,
+      "timestamp": "2024-11-20T12:54:59.000000Z",
+      "block": 21229082,
+      "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "symbol": "USDC",
+      "amount_raw": "7800000000",
+      "decimals": 6,
+      "safe": "0x10a19e7ee7d7f8a52822f6817de8ea18204f2e4f",
+      "recipient": "0xe2c91f3409ad6d8ce3a2e2eb330790398cb23597"
+    }
+  },
+  {
+    "id": "operations-q3",
+    "label": "OpCo quarterly installment",
+    "context": "Recurring budget",
+    "proposal": {
+      "id": "0xb7429d0a19ab961f65769fef4ae96b8a2ba8fd9bf6bc62fab8368bf67bf215f9",
+      "title": "[BIP-846] Funding for the Balancer OpCo - Admin & Ops - Year 4",
+      "choices": [
+        "Yes, let's do it",
+        "No, this is not the way",
+        "Abstain"
+      ],
+      "scores": [
+        3069515.229056685,
+        0,
+        0
+      ],
+      "quorum": 2000000,
+      "state": "closed",
+      "end": 1751392800,
+      "start": 1751047200,
+      "ipfs": "bafkreigiathqvir2gkjmwldkciq4pguxrslyg3litsfe7svq7dlr4beaam"
+    },
+    "candidate": "0xb7429d0a19ab961f65769fef4ae96b8a2ba8fd9bf6bc62fab8368bf67bf215f9",
+    "counter_candidate": null,
+    "transfer": {
+      "tx": "0x1abd666016169e708ad1df70ec72c9911717c7e2c09dae82028fcfb065086d52",
+      "log_index": 117,
+      "timestamp": "2025-07-24T14:06:35.000000Z",
+      "block": 22989501,
+      "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "symbol": "USDC",
+      "amount_raw": "93141250000",
+      "decimals": 6,
+      "safe": "0x10a19e7ee7d7f8a52822f6817de8ea18204f2e4f",
+      "recipient": "0x3b8910f378034fd6e103df958863e5c684072693"
+    }
+  },
+  {
+    "id": "same-batch",
+    "label": "OpCo product funding",
+    "context": "Candidate reassessment",
+    "proposal": {
+      "id": "0xb7429d0a19ab961f65769fef4ae96b8a2ba8fd9bf6bc62fab8368bf67bf215f9",
+      "title": "[BIP-846] Funding for the Balancer OpCo - Admin & Ops - Year 4",
+      "choices": [
+        "Yes, let's do it",
+        "No, this is not the way",
+        "Abstain"
+      ],
+      "scores": [
+        3069515.229056685,
+        0,
+        0
+      ],
+      "quorum": 2000000,
+      "state": "closed",
+      "end": 1751392800,
+      "start": 1751047200,
+      "ipfs": "bafkreigiathqvir2gkjmwldkciq4pguxrslyg3litsfe7svq7dlr4beaam"
+    },
+    "candidate": "0xeaf81c729fab076984f8800715065384a8af768f40fdd45dc24f986e7e45aa5f",
+    "counter_candidate": {
+      "id": "0xeaf81c729fab076984f8800715065384a8af768f40fdd45dc24f986e7e45aa5f",
+      "title": "[BIP-847] Fund OpCo Product team - Q3 2025",
+      "choices": [
+        "Yes, let's do it",
+        "No, this is not the way",
+        "Abstain"
+      ],
+      "scores": [
+        2118161.221162959,
+        0,
+        951348.9871935542
+      ],
+      "quorum": 2000000,
+      "state": "closed",
+      "end": 1751392800,
+      "start": 1751047200,
+      "ipfs": "bafkreif2pnlqc5hss2nlcifaeaju7e2xg5ibphkxlr7ybngyu6ukq5a7aq"
+    },
+    "transfer": {
+      "tx": "0x1abd666016169e708ad1df70ec72c9911717c7e2c09dae82028fcfb065086d52",
+      "log_index": 81,
+      "timestamp": "2025-07-24T14:06:35.000000Z",
+      "block": 22989501,
+      "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "symbol": "USDC",
+      "amount_raw": "80490000000",
+      "decimals": 6,
+      "safe": "0x10a19e7ee7d7f8a52822f6817de8ea18204f2e4f",
+      "recipient": "0x3b8910f378034fd6e103df958863e5c684072693"
+    }
+  },
+  {
+    "id": "foundation",
+    "label": "Foundation year-four funding",
+    "context": "Direct funding",
+    "proposal": {
+      "id": "0x4588d27134c45f85ca925c6c41badf8fad596120398913645d27ae8a14b266ff",
+      "title": "[BIP-802] Year Four Funding Proposal for the Balancer Foundation",
+      "choices": [
+        "Yes, let's do it",
+        "No, this is not the way",
+        "Abstain"
+      ],
+      "scores": [
+        2715251.349678764,
+        0,
+        0
+      ],
+      "quorum": 2000000,
+      "state": "closed",
+      "end": 1742842800,
+      "start": 1742497200,
+      "ipfs": "bafkreiddj33ahh3qdd7fzwjw3y2kvgxyy7lxxdzuyidbx26rjggq4epcrm"
+    },
+    "candidate": "0x4588d27134c45f85ca925c6c41badf8fad596120398913645d27ae8a14b266ff",
+    "counter_candidate": null,
+    "transfer": {
+      "tx": "0x341bc1e3eaca3543e95d0aa296a7ae094c45c676986371669021b9101c6736d0",
+      "log_index": 50,
+      "timestamp": "2025-04-07T09:12:59.000000Z",
+      "block": 22216054,
+      "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "symbol": "USDC",
+      "amount_raw": "237600000000",
+      "decimals": 6,
+      "safe": "0x10a19e7ee7d7f8a52822f6817de8ea18204f2e4f",
+      "recipient": "0x3b8910f378034fd6e103df958863e5c684072693"
+    }
+  },
+  {
+    "id": "grants-q2",
+    "label": "Grants Q2 transfer",
+    "context": "Candidate discovery",
+    "proposal": {
+      "id": "0x349cf3039e47a6eabcb9bf6b09e943c05d37d8acb7e0940304be9c7d5dac01d6",
+      "title": "[BIP-573] Fund Balancer Grants for Q2 2024",
+      "choices": [
+        "Yes, let's do it",
+        "No, this is not the way",
+        "Abstain"
+      ],
+      "scores": [
+        2946746.7585493615,
+        0,
+        0
+      ],
+      "quorum": 2000000,
+      "state": "closed",
+      "end": 1711998000,
+      "start": 1711652400,
+      "ipfs": "bafkreicrz7acnteun4pub6uqc4sbamyzhhg2as3abo2xdd4xcr6rhwxef4"
+    },
+    "candidate": "",
+    "counter_candidate": null,
+    "transfer": {
+      "tx": "0xb71261ce18972ab104b5194432bdb5e4c2d9cf486ca38e9546406a6bab6c224c",
+      "log_index": 98,
+      "timestamp": "2024-04-03T10:00:23.000000Z",
+      "block": 19574513,
+      "token": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "symbol": "USDC",
+      "amount_raw": "29400000000",
+      "decimals": 6,
+      "safe": "0x10a19e7ee7d7f8a52822f6817de8ea18204f2e4f",
+      "recipient": "0xe2c91f3409ad6d8ce3a2e2eb330790398cb23597"
+    }
+  },
+  {
+    "id": "grants-bal",
+    "label": "Grants Q4 BAL payment",
+    "context": "Candidate reassessment",
+    "proposal": {
+      "id": "0xafca9352e403cf6ddb5a1f99f2ba2f364f5facf7c60ce93415aae1516576f55c",
+      "title": "[BIP-705] Fund Balancer Grants Q4 2024",
+      "choices": [
+        "Yes, let's do it",
+        "No, this is not the way",
+        "Abstain"
+      ],
+      "scores": [
+        2896017.497818112,
+        0,
+        0
+      ],
+      "quorum": 2000000,
+      "state": "closed",
+      "end": 1727719200,
+      "start": 1727373600,
+      "ipfs": "bafkreidxn6l22g2fzzfhoi24cczqmzdqvpk2s5wewibczjkklhoewk62km"
+    },
+    "candidate": "",
+    "counter_candidate": {
+      "id": "0xafca9352e403cf6ddb5a1f99f2ba2f364f5facf7c60ce93415aae1516576f55c",
+      "title": "[BIP-705] Fund Balancer Grants Q4 2024",
+      "choices": [
+        "Yes, let's do it",
+        "No, this is not the way",
+        "Abstain"
+      ],
+      "scores": [
+        2896017.497818112,
+        0,
+        0
+      ],
+      "quorum": 2000000,
+      "state": "closed",
+      "end": 1727719200,
+      "start": 1727373600,
+      "ipfs": "bafkreidxn6l22g2fzzfhoi24cczqmzdqvpk2s5wewibczjkklhoewk62km"
+    },
+    "transfer": {
+      "tx": "0x92ad1b6f19590abba7c0cc781ae4ce787a82dc95f0d2618c629ddfa61eb715aa",
+      "log_index": 289,
+      "timestamp": "2024-11-20T12:54:59.000000Z",
+      "block": 21229082,
+      "token": "0xba100000625a3754423978a60c9317c58a424e3d",
+      "symbol": "BAL",
+      "amount_raw": "46113000000000000000000",
+      "decimals": 18,
+      "safe": "0x10a19e7ee7d7f8a52822f6817de8ea18204f2e4f",
+      "recipient": "0xe2c91f3409ad6d8ce3a2e2eb330790398cb23597"
+    }
+  }
+]
