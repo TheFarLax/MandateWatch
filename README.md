@@ -49,6 +49,5 @@ The source package includes the redesigned 512 px logo in `public/logo.png`, the
 - [Architecture, consensus and security](docs/ARCHITECTURE.md)
 - [Real-world case studies and review exercises](docs/CASES.md)
 - [Deployment, verification and release limitations](docs/DEPLOYMENT.md)
-- [GenLayer Portal submission](public/PORTAL.md)
 
 This release reads governance across Snapshot and assesses the documented Balancer Ethereum DAO Safe. The scoped results are evidence records for reviewers. Treasury decisions and downstream spending remain governed by the DAO.

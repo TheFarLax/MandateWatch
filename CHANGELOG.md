@@ -7,4 +7,4 @@
 - Sum attributed historical payments while showing other mandates, uncertain spend and uncredited inbound transfers separately.
 - Show potential one-off duplicates and a projected total above a quoted authorization. Preserve the original historical registry and include shareable advisory risk reports.
 
-[Risk workflow, reproduction and limits](docs/RISK-SCREEN.md) · [Portal submission](public/PORTAL.md)
+[Risk workflow, reproduction and limits](docs/RISK-SCREEN.md)
