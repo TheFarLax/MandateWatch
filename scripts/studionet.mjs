@@ -14,9 +14,9 @@ process.on('uncaughtException', error => {
   console.error((error.shortMessage || error.message || 'Contract request failed').slice(0, 290), details.slice(0, 290))
   process.exitCode = 1
 })
-const [directory, action, key] = process.argv.slice(2)
-assert.ok(directory && (action === 'deploy' || action === 'review' || action === 'challenge'),
-  'Usage: node --use-env-proxy scripts/studionet.mjs PRIVATE_DIR deploy|review|challenge [case-id]')
+const [directory, action, key, screenArgs] = process.argv.slice(2)
+assert.ok(directory && ['deploy', 'review', 'challenge', 'risk'].includes(action),
+  'Usage: node --use-env-proxy scripts/studionet.mjs PRIVATE_DIR deploy|review|challenge|risk [case-id] [risk-args-json]')
 const rpcURL = 'https://studio.genlayer.com/api'
 const explorer = 'https://explorer-studio.genlayer.com'
 const safe = '0x10a19e7ee7d7f8a52822f6817de8ea18204f2e4f'
@@ -44,7 +44,7 @@ async function rpc(method, params = []) {
 }
 
 const label = action === 'deploy' ? 'deployment' : action + '-' + key
-if (action !== 'deploy') assert.ok(sample, 'Unknown case')
+if (action === 'review' || action === 'challenge') assert.ok(sample, 'Unknown case')
 const keyPath = resolve(root, label + '.private.json')
 if (!existsSync(keyPath)) {
   writeFileSync(keyPath, JSON.stringify({ key: generatePrivateKey() }), { mode: 0o600, flag: 'wx' })
@@ -136,6 +136,24 @@ if (action === 'deploy') {
     explorer_url: explorer + '/address/' + address, studio_url: 'https://studio.genlayer.com/contracts?import-contract=' + address,
     deployment: state, config })
   console.log('verified', address, sourceSha)
+} else if (action === 'risk') {
+  const address = getAddress(deployProof.contract_address)
+  const args = JSON.parse(screenArgs)
+  assert.ok(Array.isArray(args) && args.length === 5 && ['executed', 'pending', 'replay'].includes(args[0]) &&
+    /^0x[0-9a-f]{64}$/.test(args[1]) && [args[2], args[3]].every(x => Number.isInteger(x) && x >= 0 && x <= 4294967295) &&
+    ((args[0] === 'pending') === (args[3] > 0)) && (args[4] === '' || /^0x[0-9a-f]{64}$/.test(args[4])),
+    'Use the exact risk mode, full lowercase hash, log or call index, anchor and optional Snapshot ID.')
+  const riskCase = sha(JSON.stringify(['mandatewatch/risk/1', ...args.slice(0, 4)]))
+  await transact(async () => {
+    const estimate = await client.estimateTransactionFees(budget)
+    return client.writeContract({address, functionName: 'screen', args, leaderOnly: false, value: 0n, fees: fees(estimate)})
+  })
+  const record = await read(address, 'get_risk_head', [riskCase])
+  assert.equal(record.case, riskCase)
+  assert.equal(record.tx, args[1])
+  assert.equal(record.kind, args[0])
+  save(statePath, { ...state, record })
+  console.log('verified', label, record.id, record.decision)
 } else {
   const address = getAddress(deployProof.contract_address)
   const { tx, log_index } = sample.transfer

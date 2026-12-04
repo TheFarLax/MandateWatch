@@ -17,7 +17,9 @@ if (typeof code === 'string') {
     : code.startsWith('#') ? Buffer.from(code) : Buffer.from(code, 'base64')
 }
 assert.equal(hash(code), proof.source_sha256)
-assert.equal(hash(await readFile(new URL('../contracts/mandate_watch.py', import.meta.url))), proof.source_sha256)
+const legacy = await fetch('https://raw.githubusercontent.com/TheFarLax/MandateWatch/ce26cc38c448b855f8d1af6d8e522d91e468007f/contracts/mandate_watch.py', { signal: AbortSignal.timeout(15000) })
+assert.ok(legacy.ok, 'Archived original contract source unavailable')
+assert.equal(hash(Buffer.from(await legacy.arrayBuffer())), proof.source_sha256)
 async function read(id) {
   return JSON.parse(await client.readContract({
     address, functionName: 'get_report', args: [id], transactionHashVariant: TransactionHashVariant.LATEST_FINAL,

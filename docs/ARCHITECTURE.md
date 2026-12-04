@@ -29,6 +29,10 @@ The app serves a static build with no privileged backend, project API key, key c
 - The frontend renders all external text using text nodes. It preserves big integer quantities for display and validates evidence-link hosts. It neither requests Ethereum approvals nor sends treasury funds.
 - A document can prove approved conditions without proving off-chain invoices, delegation or future compliance. Reviews may find a matching transfer while other conditions remain outside the case. The product cannot detect unrecorded arrangements.
 
+## Treasury risk update
+
+[Independent discovery, pending Safe identity and ledger scope](RISK-SCREEN.md).
+
 ## Roadmap
 
 Add reviewed DAO profiles with explicit vote and Safe-authority rules. Extend support to timed streams, L2 settlement, DAO modules and cumulative spending with deduplication. Improve portability with a separate signed-vote replay verifier and additional independent archival sources. Support structured counter-evidence for an amendment, competing approved mandates, delivery records and recipient-level accounting.

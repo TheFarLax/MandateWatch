@@ -21,6 +21,7 @@ const server = process.env.MANDATEWATCH_TEST_URL ? null : createServer((req, res
 if (server) await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
 const base = process.env.MANDATEWATCH_TEST_URL || 'http://127.0.0.1:' + server.address().port + '/'
 const proof = JSON.parse(await readFile('verification/studionet.json', 'utf8'))
+const risk = JSON.parse(await readFile('verification/risk.json', 'utf8'))
 const archive = proof.reports?.find(r => r.verdict === 'COMPLIANT')
 assert.ok(archive, 'A finalized reviewed transfer is needed for the end-to-end test')
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium' })
@@ -79,6 +80,15 @@ try {
       await page.getByRole('button',{name:'Use candidate'}).first().click()
       assert.match(await page.locator('#candidate').inputValue(), /^0x[0-9a-f]{64}$/)
     }
+    await page.getByRole('link', {name:'Risk screen',exact:true}).click()
+    await page.getByRole('heading', {name:'Treasury risk screen',exact:true}).waitFor()
+    if (width === 1440 && risk.cases.length) {
+      await page.getByRole('link', {name:'BIP-705 duplicate replay',exact:true}).click()
+      await page.getByRole('heading', {name:'Hold for review',exact:true}).waitFor()
+      await page.getByText('Report fingerprint verified.',{exact:true}).waitFor()
+      assert.ok(await page.locator('#risk-result').getByText('15,600 USDC',{exact:true}).isVisible())
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, width + 'px risk layout overflows')
     assert.deepEqual(errors, [])
     await page.getByRole('link', {name:'Review desk',exact:true}).click()
     if (process.env.MANDATEWATCH_SCREENSHOT_DIR && width !== 320) {

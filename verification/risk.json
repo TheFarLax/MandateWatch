@@ -1,0 +1,88 @@
+{
+  "chain_id": 61999,
+  "network": "Studionet",
+  "source_sha256": "be3ae77e8c5860e07b1118bf83a511c754e3c163e8509a952b995b215f55e0f2",
+  "contract_address": "0x53c76Cf3E3C3d27B339722501da13d1eC75DcE47",
+  "onchain_source_sha256": "be3ae77e8c5860e07b1118bf83a511c754e3c163e8509a952b995b215f55e0f2",
+  "explorer_url": "https://explorer-studio.genlayer.com/address/0x53c76Cf3E3C3d27B339722501da13d1eC75DcE47",
+  "studio_url": "https://studio.genlayer.com/contracts?import-contract=0x53c76Cf3E3C3d27B339722501da13d1eC75DcE47",
+  "deployment": {
+    "label": "deployment",
+    "author": "0x334b903698a01a466f1f5fe09cc0ab991dad5f00",
+    "hash": "0x94c59fe0e186824ef76a435611277d21a62050aea3835cf8fd6a26c72d787993",
+    "status": "FINALIZED",
+    "explorer_url": "https://explorer-studio.genlayer.com/tx/0x94c59fe0e186824ef76a435611277d21a62050aea3835cf8fd6a26c72d787993",
+    "execution": "FINISHED_WITH_RETURN",
+    "contract_address": "0x53c76Cf3E3C3d27B339722501da13d1eC75DcE47"
+  },
+  "config": {
+    "network": 1,
+    "registry": "https://github.com/balancer/multisig-ops/blob/a2364b0380315e90dfcfe6e9d9ba9d986f6248a2/multisigs.md",
+    "safe": "0x10a19e7ee7d7f8a52822f6817de8ea18204f2e4f",
+    "schema": "mandatewatch/1",
+    "space": "balancer.eth",
+    "tokens": {
+      "0x6b175474e89094c44da98b954eedeac495271d0f": [
+        "DAI",
+        18
+      ],
+      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": [
+        "USDC",
+        6
+      ],
+      "0xba100000625a3754423978a60c9317c58a424e3d": [
+        "BAL",
+        18
+      ],
+      "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": [
+        "WETH",
+        18
+      ],
+      "0xdac17f958d2ee523a2206206994597c13d831ec7": [
+        "USDT",
+        6
+      ]
+    }
+  },
+  "cases": [
+    {
+      "label": "Queued BAL transfer with a stale nonce",
+      "id": "7e3640f13445687f047710b20637ed11af0d7aa9766f67e6da56e4197e38a91e",
+      "hash": "0xf57839862a92db0bbe330e165ff43011df95813398f55d7114d19e55cc95786c",
+      "explorer_url": "https://explorer-studio.genlayer.com/tx/0xf57839862a92db0bbe330e165ff43011df95813398f55d7114d19e55cc95786c",
+      "kind": "pending",
+      "status": "HOLD",
+      "reasons": [
+        "SAFE_QUEUE_OR_BATCH_UNRESOLVED",
+        "MISSING_BUDGET_LEDGER",
+        "AUTHORIZATION_NOT_ESTABLISHED",
+        "PUBLISHED_PAYMENT_LINK_MISSING"
+      ]
+    },
+    {
+      "label": "OpCo batch and competing proposal",
+      "id": "0c0662b63e5aaf446f9c91f5ada6d52f4edc8b40fda416398b27ed26c5b16fa5",
+      "hash": "0x0a2b01156dd7f8eb4f04ae41c4bb081040c107fb6c73c52450c85992e28b5789",
+      "explorer_url": "https://explorer-studio.genlayer.com/tx/0x0a2b01156dd7f8eb4f04ae41c4bb081040c107fb6c73c52450c85992e28b5789",
+      "kind": "executed",
+      "status": "HOLD",
+      "reasons": [
+        "NOMINEE_DIFFERS_FROM_DISCOVERY",
+        "AUTHORIZATION_NOT_ESTABLISHED",
+        "UNATTRIBUTED_SPEND_ON_PAIR"
+      ]
+    },
+    {
+      "label": "BIP-705 duplicate replay",
+      "id": "f1f9ed2e504377cc67fd564d6672bdde85c1c1e58e23c6071afb8b022d65d03d",
+      "hash": "0xa56ebdfa2bc685d9a49ea192bd690e75e3a491a875df5c9ff35579e13dc97157",
+      "explorer_url": "https://explorer-studio.genlayer.com/tx/0xa56ebdfa2bc685d9a49ea192bd690e75e3a491a875df5c9ff35579e13dc97157",
+      "kind": "replay",
+      "status": "HOLD",
+      "reasons": [
+        "PROJECTED_TOTAL_EXCEEDS_QUOTED_LIMIT",
+        "POSSIBLE_DUPLICATE_ONE_OFF_PAYMENT"
+      ]
+    }
+  ]
+}

@@ -5,7 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 root = Path(__file__).resolve().parents[1]
 release = root / "public" / "MandateWatch.zip"
-primary = ("README.md", "index.html", "package.json", "package-lock.json", "requirements.txt", ".gitignore")
+primary = ("README.md", "CHANGELOG.md", "index.html", "package.json", "package-lock.json", "requirements.txt", ".gitignore")
 folders = ("contracts", "src", "docs", "scripts", "tests", "verification", "public")
 paths = [root / item for item in primary]
 for directory in folders:

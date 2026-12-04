@@ -360,11 +360,317 @@ def _decision(evidence, body):
     return "INSUFFICIENT", "SCOPE_OR_LINK_UNCONFIRMED", terms
 
 
+RISK_SCHEMA = "mandatewatch/risk/1"
+SAFE_SERVICE = "https://api.safe.global/tx-service/eth/api/v1/multisig-transactions/"
+RPC_ARCHIVE = "https://eth.blockscout.com/api/eth-rpc"
+MULTISEND = "0x40a2accbd92bca938b02010e17a5b8929b49130d"
+RISK_LOOKBACK = 90 * 24 * 60 * 60
+
+
+def _rpc_read(method, args):
+    request = {"jsonrpc": "2.0", "id": 1, "method": method, "params": args}
+    for endpoint in (RPC_ARCHIVE,) + ETH_RPC[:2]:
+        try:
+            result = _json(endpoint, 300000, request)["result"]
+            if result is not None:
+                return result
+        except Exception:
+            continue
+    raise ValueError("Ethereum archive result unavailable")
+
+
+def _block(block):
+    row = _rpc_read("eth_getBlockByNumber", [hex(block), False])
+    _require(int(row["number"], 16) == block and re.fullmatch(HASH, row["hash"].lower()), "Wrong Ethereum block")
+    return {"number": block, "hash": row["hash"].lower(), "time": int(row["timestamp"], 16)}
+
+
+def _word(value):
+    number = int(value)
+    _require(0 <= number < 2**256, "Invalid unsigned Safe field")
+    return format(number, "064x")
+
+
+def _address_word(value):
+    address = value.lower()
+    _require(re.fullmatch(ADDRESS, address), "Invalid Safe address field")
+    return address[2:].rjust(64, "0")
+
+
+def _transfer_call(token, value, data):
+    if token not in TOKENS or value != 0 or not re.fullmatch(r"a9059cbb0{24}[a-f0-9]{104}", data):
+        return None
+    symbol, decimals = TOKENS[token]
+    raw = int(data[72:], 16)
+    if not raw:
+        return None
+    return {"recipient": "0x" + data[32:72], "token": token, "symbol": symbol,
+            "decimals": decimals, "amount_raw": str(raw)}
+
+
+def _pending_legs(target, operation, value, data):
+    if operation == 0:
+        return [_transfer_call(target, value, data)]
+    if operation != 1 or target != MULTISEND or value or data[:72] != "8d80ff0a" + _word(32):
+        return [None]
+    length = int(data[72:136], 16)
+    payload = data[136:136 + 2 * length]
+    padding = data[136 + 2 * length:]
+    _require(len(payload) == 2 * length and padding == "0" * (2 * (-length % 32)), "Malformed MultiSend framing")
+    cursor, legs = 0, []
+    while cursor < len(payload):
+        header = payload[cursor:cursor + 170]
+        _require(len(header) == 170 and len(legs) < 24, "MultiSend call boundary exceeded")
+        op, dest, eth, size = int(header[:2], 16), "0x" + header[2:42], int(header[42:106], 16), int(header[106:], 16)
+        cursor += 170
+        end = cursor + 2 * size
+        _require(end <= len(payload), "Truncated MultiSend call")
+        legs.append(_transfer_call(dest, eth, payload[cursor:end]) if op == 0 else None)
+        cursor = end
+    return legs
+
+
+def _pending(tx, index, block):
+    row = _json(SAFE_SERVICE + tx + "/", 150000)
+    _require(row["safeTxHash"].lower() == tx and row["safe"].lower() == SAFE
+             and row["isExecuted"] is False, "Safe service record is not pending")
+    target, data = row["to"].lower(), (row.get("data") or "0x").lower()[2:]
+    _require(len(data) <= 12000 and len(data) % 2 == 0 and re.fullmatch(r"[a-f0-9]*", data), "Unsupported Safe calldata")
+    operation, value, nonce = int(row["operation"]), int(row["value"]), int(row["nonce"])
+    encoded = (_address_word(target) + _word(value) + _word(320) + _word(operation)
+               + _word(row["safeTxGas"]) + _word(row["baseGas"]) + _word(row["gasPrice"])
+               + _address_word(row["gasToken"]) + _address_word(row["refundReceiver"]) + _word(nonce)
+               + _word(len(data) // 2) + data + "0" * (-len(data) % 64))
+    call = {"to": SAFE, "data": "0xd8d11f78" + encoded}
+    calculated = _rpc_read("eth_call", [call, hex(block)])
+    _require(calculated.lower() == tx, "Safe hash differs from the contract calculation")
+    current = int(_rpc_read("eth_call", [{"to": SAFE, "data": "0xaffed0e0"}, hex(block)]), 16)
+    legs = _pending_legs(target, operation, value, data)
+    leg = legs[index] if index < len(legs) else None
+    return {"nonce": nonce, "safe_nonce_at_block": current, "target": target, "leg": leg, "leg_count": len(legs),
+            "uninspected_calls": sum(item is None for item in legs), "legs": legs,
+            "calldata_sha256": sha256(bytes.fromhex(data)).hexdigest()}
+
+
+def _discover(target, now, nominee):
+    # Snapshot has no body_contains filter. Scan bounded full proposal documents rather than title search.
+    query = ('{proposals(first:45,skip:OFFSET,orderBy:"created",orderDirection:desc,where:{space_in:["' + SPACE
+             + '"],state:"closed",created_gte:' + str(now - RISK_LOOKBACK) + ',created_lte:' + str(now)
+             + '}){id title body end}}')
+    rows = _json(HUB + "?query=" + quote(query.replace("OFFSET", "0"), safe=""), 700000)["data"]["proposals"]
+    _require(isinstance(rows, list) and len(rows) <= 45, "Invalid Snapshot discovery page")
+    complete = len(rows) < 45
+    if not complete:
+        try:
+            extra = _json(HUB + "?query=" + quote(query.replace("OFFSET", "45"), safe=""), 700000)["data"]["proposals"]
+            _require(isinstance(extra, list) and len(extra) <= 45, "Invalid second Snapshot page")
+            combined = rows + extra
+            rows = list({row["id"]: row for row in combined}.values())
+            complete = len(extra) < 45 and len(rows) == len(combined)
+        except Exception:
+            pass
+    direct = {row["id"] for row in rows if row["end"] <= now and target["recipient"] in row["body"].lower()
+              and target["token"] in row["body"].lower()}
+    references = set()
+    numbers = {tag for row in rows if row["id"] in direct for tag in re.findall(r"BIP-\d+", row["title"], re.I)}
+    for row in rows:
+        if row["id"] in direct or row["end"] > now:
+            continue
+        text = row["title"] + "\n" + row["body"]
+        if any(re.search(r"\b" + tag + r"\b", text, re.I) for tag in numbers) and re.search(
+            r"amend|revok|supersed|replace|rescind|extend|offset", text, re.I
+        ):
+            references.add(row["id"])
+    eligible = sorted(direct | references | ({nominee} if nominee else set()))
+    candidates = []
+    for ident in eligible[:6]:
+        try:
+            _require(re.fullmatch(HASH, ident), "Invalid Snapshot ID")
+            proposal, body = _proposal(ident)
+            approved = proposal.get("approved") and proposal["end"] <= now
+            payload = _payload(ident, target) if approved else None
+            candidates.append({"proposal": proposal, "body": body, "payload": payload,
+                               "eligible": bool(approved), "reference": ident in references})
+        except Exception:
+            candidates.append({"unavailable": ident, "reference": ident in references})
+    return {"scanned": len(rows), "from_time": now - RISK_LOOKBACK, "through_time": now, "ids": eligible,
+            "complete": complete and len(eligible) <= 6 and not any("unavailable" in row for row in candidates),
+            "candidates": candidates}
+
+
+def _ledger(pair, start, end):
+    _require(0 < start <= end and end - start <= 800000, "Budget window exceeds the archive scan limit")
+    peers = ["0x" + "0" * 24 + value[2:] for value in (SAFE, pair["recipient"])]
+    predicate = {"address": pair["token"], "fromBlock": hex(start), "toBlock": hex(end)}
+    outgoing = _rpc_read("eth_getLogs", [{**predicate, "topics": [TRANSFER, peers[0], peers[1]]}])
+    incoming = _rpc_read("eth_getLogs", [{**predicate, "topics": [TRANSFER, peers[1], peers[0]]}])
+    _require(isinstance(outgoing, list) and isinstance(incoming, list)
+             and len(outgoing) + len(incoming) < 160, "Archive results exceed the ledger line limit")
+    logs = outgoing + incoming
+    rows = {}
+    for log in logs:
+        tx, token = log["transactionHash"].lower(), log["address"].lower()
+        height, index = int(log["blockNumber"], 16), int(log["logIndex"], 16)
+        topics = [item.lower() for item in log["topics"]]
+        _require(re.fullmatch(HASH, tx) and token == pair["token"] and start <= height <= end and index >= 0
+                 and len(topics) == 3 and topics[0] == TRANSFER and all(x in peers for x in topics[1:])
+                 and not log.get("removed", False) and re.fullmatch(HASH, log["data"].lower()), "Archive log mismatch")
+        if topics[1] == topics[2]:
+            continue
+        _require(topics[1] != topics[2], "Expected distinct transfer addresses")
+        row = {"tx": tx, "index": index, "block": height, "outgoing": topics[1] == peers[0],
+               "amount_raw": str(int(log["data"], 16))}
+        key = tx + ":" + str(index)
+        _require(key not in rows or rows[key] == row, "Archive returned conflicting copies")
+        rows[key] = row
+    return sorted(rows.values(), key=lambda row: (row["block"], row["index"], row["tx"]))
+
+
+def _risk_sources(kind, tx, index, block, nominee):
+    def fetch():
+        if kind == "pending":
+            anchor = _block(block)
+            final = int(_rpc_read("eth_getBlockByNumber", ["finalized", False])["number"], 16)
+            _require(0 <= final - block <= 300, "Choose a recent finalized Ethereum block")
+            request = _pending(tx, index, block)
+            if request["leg"] is None:
+                return canonical({"request": request, "anchor": anchor, "unsupported": True})
+            target = {**request["leg"], "safe": SAFE}
+        else:
+            target = _eth_evidence(SAFE, tx, index)
+            anchor = {"number": target["block"], "hash": target["block_hash"], "time": target["timestamp"]}
+            request = None
+        discovered = _discover(target, anchor["time"], nominee)
+        approved = [item for item in discovered["candidates"] if item.get("eligible")
+                    and target["recipient"] in item["body"].lower() and target["token"] in item["body"].lower()]
+        matches = [item for item in approved if item["payload"] and item["payload"]["matches"] == 1]
+        chosen = (matches[0] if len(matches) == 1 else approved[0] if not matches and len(approved) == 1 else None)
+        rows = None
+        if chosen:
+            try:
+                rows = _ledger(target, int(chosen["proposal"]["snapshot_block"]), anchor["number"])
+            except Exception:
+                pass
+        return canonical({"anchor": anchor, "request": request, "target": target, "discovery": discovered, "ledger": rows,
+                          "primary": chosen["proposal"]["id"] if chosen else "", "exact_candidates": len(matches)})
+
+    def validate(result):
+        return isinstance(result, gl.vm.Return) and result.calldata == fetch()
+
+    return json.loads(gl.vm.run_nondet(fetch, validate))
+
+
+def _risk_totals(raw, kind, tx, index, terms):
+    target, ledger = raw["target"], raw["ledger"]
+    candidate, intended = raw["primary"], int(target["amount_raw"])
+    assigned, unresolved, inbound = 0, 0, 0
+    rows = []
+    source = list(ledger or [])
+    if kind == "replay" and not any(row["tx"] == tx and row["index"] == index for row in source):
+        source.append({"tx": tx, "index": index, "block": target["block"], "outgoing": True,
+                       "amount_raw": target["amount_raw"]})
+    for row in source:
+        label = "refund_candidate"
+        count = int(row["amount_raw"])
+        if not row["outgoing"]:
+            inbound += count
+        else:
+            keys = []
+            for item in raw["discovery"]["candidates"]:
+                if not item.get("eligible") or not item["payload"]:
+                    continue
+                matches = [payment for payment in item["payload"]["transfers"]
+                           if all(payment[k] == target[k] for k in ("token", "recipient"))
+                           and payment["amount_raw"] == row["amount_raw"]]
+                if len(matches) == 1:
+                    keys.append(item["proposal"]["id"])
+            if kind == "executed" and row["tx"] == tx and row["index"] == index:
+                label = "selected_payment"
+            elif keys == [candidate]:
+                label = "matching_payment"
+                assigned += count
+            elif len(keys) == 1:
+                label = "other_mandate"
+            else:
+                label = "unattributed_payment"
+                unresolved += count
+        rows.append({**row, "attribution": label})
+    if raw["request"]:
+        intended = sum(int(item["amount_raw"]) for item in raw["request"]["legs"]
+                       if item and item["recipient"] == target["recipient"] and item["token"] == target["token"])
+    cap = int(terms[1]) if terms[1] else 0
+    return {"confirmed_match_raw": str(assigned), "unattributed_raw": str(unresolved), "inbound_raw": str(inbound),
+            "candidate_raw": str(intended), "projected_raw": str(assigned + intended),
+            "cap_raw": str(cap) if cap else "", "rows": rows}
+
+
+def _risk_decision(raw, kind, tx, index, nominee):
+    if raw.get("unsupported"):
+        return {"status": "HOLD", "reasons": ["UNSUPPORTED_SAFE_CALL"], "totals": None, "terms": None, "conditions": []}
+    findings = []
+    discovery = raw["discovery"]
+    request = raw["request"]
+    if request and (request["nonce"] != request["safe_nonce_at_block"] or request["uninspected_calls"]):
+        findings.append("SAFE_QUEUE_OR_BATCH_UNRESOLVED")
+    if not discovery["complete"]:
+        findings.append("DISCOVERY_WINDOW_INCOMPLETE")
+    if raw["ledger"] is None:
+        findings.append("MISSING_BUDGET_LEDGER")
+    if raw["exact_candidates"] > 1:
+        findings.append("COMPETING_EXACT_PAYLOADS")
+    if nominee and raw["primary"] and nominee != raw["primary"]:
+        findings.append("NOMINEE_DIFFERS_FROM_DISCOVERY")
+    if any(item["reference"] and item.get("eligible") for item in discovery["candidates"]):
+        findings.append("RELATED_APPROVED_CHANGE_REQUIRES_REVIEW")
+    selected = next((row for row in discovery["candidates"]
+                     if row.get("proposal", {}).get("id") == raw["primary"]), None)
+    terms, conditions = ["UNSPECIFIED", "", []], []
+    if selected:
+        if not nominee or nominee == raw["primary"]:
+            terms = _interpret({"transfer": raw["target"]}, selected["body"])
+        for line in selected["body"].splitlines():
+            if re.search(r"quarter|offset|refund|unspent|delegate|valid until|expires|amend", line, re.I):
+                conditions.append(line[:450])
+        expiry = re.search(r"\b(?:valid until|expires on)\s+(20\d\d-\d\d-\d\d)", selected["body"], re.I)
+        if expiry:
+            try:
+                date = datetime.fromisoformat(expiry[1] + "T23:59:59+00:00")
+                if int(date.timestamp()) < raw["anchor"]["time"]:
+                    findings.append("EXPLICIT_EXPIRY_PASSED")
+            except ValueError:
+                findings.append("EXPIRY_TEXT_UNCLEAR")
+    if not terms[1]:
+        findings.append("AUTHORIZATION_NOT_ESTABLISHED")
+    if not selected or not selected["payload"]:
+        findings.append("PUBLISHED_PAYMENT_LINK_MISSING")
+    if raw["request"] and selected and selected["payload"] and selected["payload"]["matches"] != 1:
+        findings.append("PENDING_AMOUNT_DIFFERS_FROM_PAYLOAD")
+    totals = _risk_totals(raw, kind, tx, index, terms)
+    if raw["ledger"] is not None and kind == "executed" and not any(
+        row["attribution"] == "selected_payment" and row["amount_raw"] == raw["target"]["amount_raw"] for row in totals["rows"]
+    ):
+        findings.append("TARGET_LOG_MISSING_FROM_LEDGER")
+    if int(totals["unattributed_raw"]):
+        findings.append("UNATTRIBUTED_SPEND_ON_PAIR")
+    if int(totals["inbound_raw"]):
+        findings.append("REFUNDS_REQUIRE_ATTRIBUTION")
+    if (terms[1] and (raw["ledger"] is not None or kind == "replay" and int(totals["confirmed_match_raw"]) > 0)
+            and int(totals["projected_raw"]) > int(terms[1])):
+        findings.append("PROJECTED_TOTAL_EXCEEDS_QUOTED_LIMIT")
+    if terms[0] == "EXACT" and int(totals["confirmed_match_raw"]):
+        findings.append("POSSIBLE_DUPLICATE_ONE_OFF_PAYMENT")
+    return {"status": "HOLD" if findings else "REVIEWED_SCOPE", "reasons": findings,
+            "totals": totals, "terms": {"kind": terms[0], "amount_raw": terms[1], "quotes": terms[2]},
+            "conditions": conditions[:8]}
+
+
 class MandateWatch(gl.Contract):
     reports: TreeMap[str, str]
     head: TreeMap[str, str]
     seen_candidates: TreeMap[str, bool]
     ids: DynArray[str]
+    risk_reports: TreeMap[str, str]
+    risk_heads: TreeMap[str, str]
 
     def __init__(self):
         pass
@@ -450,3 +756,62 @@ class MandateWatch(gl.Contract):
     def get_config(self) -> str:
         return canonical({"schema": SCHEMA, "space": SPACE, "safe": SAFE, "network": 1,
                           "registry": REGISTRY, "tokens": TOKENS})
+
+    def _save_risk(self, case, kind, tx, index, block, nominee, previous, revision):
+        try:
+            evidence = _risk_sources(kind, tx, index, block, nominee)
+        except Exception:
+            raise gl.vm.UserError("Validators could not confirm the Safe request or independently retrieve the evidence.")
+        if previous:
+            purpose = next((row for row in evidence.get("discovery", {}).get("candidates", [])
+                            if row.get("proposal", {}).get("id") == nominee and row.get("eligible")), None)
+            target = evidence.get("target", {})
+            cited = bool(purpose and target and target["recipient"] in purpose["body"].lower()
+                         and target["token"] in purpose["body"].lower())
+            if not purpose or not (cited or purpose["reference"]):
+                raise gl.vm.UserError("Counter-evidence must separately establish a relevant finalized proposal.")
+        result = _risk_decision(evidence, kind, tx, index, nominee)
+        # Keep exact cited terms and document fingerprints, without republishing every full Snapshot body.
+        for candidate in evidence.get("discovery", {}).get("candidates", []):
+            candidate.pop("body", None)
+        record = {"schema": RISK_SCHEMA, "case": case, "kind": kind, "tx": tx, "index": index, "block": block,
+                  "nominee": nominee, "previous": previous, "revision": revision, "evidence": evidence, "decision": result}
+        record["id"] = digest(record)
+        self.risk_reports[record["id"]] = canonical(record)
+        self.risk_heads[case] = record["id"]
+        return record["id"]
+
+    @gl.public.write
+    def screen(self, kind: str, tx: str, index: u32, block: u32, nominee: str) -> str:
+        if (kind not in ("executed", "pending", "replay") or not re.fullmatch(HASH, tx)
+                or (nominee and not re.fullmatch(HASH, nominee)) or ((kind == "pending") != (block > 0))):
+            raise gl.vm.UserError("Provide a lowercase verified transaction hash and its log or Safe call index.")
+        case = digest([RISK_SCHEMA, kind, tx, int(index), int(block)])
+        head = self.risk_heads.get(case, "")
+        if head:
+            old = json.loads(self.risk_reports[head])
+            if old["nominee"] == nominee:
+                return head
+            raise gl.vm.UserError("Submit the new candidate against the latest report.")
+        return self._save_risk(case, kind, tx, int(index), int(block), nominee, "", 1)
+
+    @gl.public.write
+    def challenge_risk(self, parent: str, nominee: str) -> str:
+        old = self.risk_reports.get(parent, "")
+        if not old or not re.fullmatch(HASH, nominee):
+            raise gl.vm.UserError("Provide a previous report and a published Snapshot proposal ID.")
+        row = json.loads(old)
+        if self.risk_heads[row["case"]] != parent or row["revision"] >= 4:
+            raise gl.vm.UserError("The latest report or an available revision is required.")
+        if nominee == row["nominee"] or nominee in row["evidence"].get("discovery", {}).get("ids", []):
+            raise gl.vm.UserError("Counter-evidence must identify a previously unconsidered proposal.")
+        return self._save_risk(row["case"], row["kind"], row["tx"], row["index"], row["block"],
+                               nominee, parent, row["revision"] + 1)
+
+    @gl.public.view
+    def get_risk(self, key: str) -> str:
+        return self.risk_reports.get(key, "") if re.fullmatch(KEY, key) else ""
+
+    @gl.public.view
+    def get_risk_head(self, case: str) -> str:
+        return self.risk_reports.get(self.risk_heads.get(case, ""), "") if re.fullmatch(KEY, case) else ""

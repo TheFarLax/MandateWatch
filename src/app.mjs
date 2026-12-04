@@ -1,6 +1,7 @@
 import '@fontsource-variable/inter'
 import '@fontsource-variable/space-grotesk'
 import './style.css'
+import { riskDesk } from './risk.mjs'
 import cases from './cases.json'
 import proof from '../verification/studionet.json'
 import {
@@ -20,7 +21,7 @@ const connect = async () => (await chain()).connect()
 const write = async (...args) => (await chain()).write(...args)
 const observe = async (...args) => (await chain()).observe(...args)
 const byId = id => document.getElementById(id)
-const routeNames = new Set(['review', 'governance', 'treasury', 'records'])
+const routeNames = new Set(['review', 'governance', 'treasury', 'records', 'risk'])
 const contract = ADDRESS.test(proof.contract_address) ? proof.contract_address : ''
 const newLink = (text, href) => {
   const link = node('a', '', text)
@@ -116,6 +117,7 @@ function row(title, summary, ...actions) {
   }
   return card
 }
+const openRisk = riskDesk()
 function route() {
   const name = location.hash.slice(1).split('/')[0]
   const visible = document.querySelector('[data-pane]:not([hidden])')?.dataset.pane
@@ -126,6 +128,7 @@ function route() {
     else p.removeAttribute('aria-current')
   })
   const explicit = location.hash.slice(1).split('/')[1]
+  if (next === 'risk') openRisk(explicit)
   if (next === 'records' && RECORD_ID.test(explicit || '')) {
     byId('record-id').value = explicit
     void task(() => openRecord(explicit))

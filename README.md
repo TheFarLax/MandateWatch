@@ -2,9 +2,13 @@
 
 MandateWatch helps DAO delegates, treasury teams and independent reviewers trace a public governance mandate to one executed Ethereum Safe payment. It combines Snapshot, content-addressed proposal records, published Safe payloads, Ethereum receipts and GenLayer consensus. A report includes the vote, selected log, available implementation evidence, validated citations and revision history.
 
-**Hosted application** [MandateWatch](https://mandatewatch.speedykayak32.chatgpt.site)
+**Hosted application** [MandateWatch](https://thefarlax.github.io/MandateWatch/)
 **GenLayer registry** [Studionet contract](https://explorer-studio.genlayer.com/address/0x4BCc6acD31a028b486A4741e01eD4C339aF3d94a)
 **Deployment** [Finalized Studio transaction](https://explorer-studio.genlayer.com/tx/0x9a63508aecb0de54461d872c784ac3444dcb5d34f9fb74eabde3e2f2e2a90997)
+
+## Screen a proposed payment
+
+Open **Risk screen** for the public Safe queue, cumulative evidence, and shareable advisory reports. [Workflow and replay examples](docs/RISK-SCREEN.md) · [Changelog](CHANGELOG.md)
 
 ## Review a real payment
 

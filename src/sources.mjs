@@ -66,7 +66,7 @@ export async function safeTransactions() {
     (!row.safe || row.safe.toLowerCase() === SAFE))
 }
 
-export async function inspectTransaction(tx) {
+async function indexedTransfers(tx) {
   if (!FIELD_HASH.test(tx)) throw new Error('Enter a valid Ethereum transaction hash.')
   const url = INDEX + '/api/v2/transactions/' + tx
   const details = await json(url, 'Ethereum index')
@@ -95,6 +95,57 @@ export async function inspectTransaction(tx) {
   }
   if (!success) throw new Error('A matching Safe ExecutionSuccess log could not be confirmed within the inspection window.')
   return rows.map(row => ({ ...row, safe_tx_hash: success }))
+}
+
+const RPC_PROVIDERS = ['https://eth.drpc.org', 'https://eth.blockscout.com/api/eth-rpc', 'https://ethereum-rpc.publicnode.com']
+
+async function rpcResult(method, params) {
+  for (const host of RPC_PROVIDERS) {
+    try {
+      const response = await fetch(host, { method: 'POST', redirect: 'error', credentials: 'omit',
+        signal: AbortSignal.timeout(6000), headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })
+      if (!response.ok) continue
+      const payload = await response.json()
+      if (payload.result != null) return payload.result
+    } catch { /* Try the next publicly readable provider. */ }
+  }
+  throw new Error('Public Ethereum RPCs could not confirm the selected transaction.')
+}
+
+async function archiveTransfers(tx) {
+  const receipt = await rpcResult('eth_getTransactionReceipt', [tx])
+  const number = Number(receipt.blockNumber)
+  if (receipt.transactionHash?.toLowerCase() !== tx || receipt.status !== '0x1' ||
+      receipt.to?.toLowerCase() !== SAFE || !FIELD_HASH.test(receipt.blockHash) ||
+      !Number.isSafeInteger(number) || number <= 0 || !Array.isArray(receipt.logs) || receipt.logs.length > 420) {
+    throw new Error('The archive did not confirm a successful direct Balancer Safe execution.')
+  }
+  const [block, finalized] = await Promise.all([
+    rpcResult('eth_getBlockByHash', [receipt.blockHash, false]),
+    rpcResult('eth_getBlockByNumber', ['finalized', false]),
+  ])
+  if (block.hash?.toLowerCase() !== receipt.blockHash.toLowerCase() || Number(block.number) !== number ||
+    !Number.isSafeInteger(Number(finalized.number)) || Number(finalized.number) - number < 64) {
+    throw new Error('The archive could not confirm a finalized execution.')
+  }
+  const timestamp = new Date(Number(block.timestamp) * 1000).toISOString()
+  const success = receipt.logs.filter(row => !row.removed && row.address?.toLowerCase() === SAFE && row.topics?.[0]?.toLowerCase() === SUCCESS)
+  const safeHash = success.length === 1 && (success[0].topics[1] || success[0].data?.slice(0, 66))
+  if (!FIELD_HASH.test(safeHash || '')) throw new Error('The archive did not confirm a Safe ExecutionSuccess log.')
+  const rows = new Map()
+  for (const row of receipt.logs) {
+    if (row.removed || row.transactionHash?.toLowerCase() !== tx || row.blockHash?.toLowerCase() !== receipt.blockHash.toLowerCase()) continue
+    const transfer = transferLog({ ...row, index: Number(row.logIndex), address: {hash: row.address} })
+    if (transfer) rows.set(transfer.log_index, { ...transfer, tx, block: number, timestamp, safe_tx_hash: safeHash.toLowerCase() })
+  }
+  return [...rows.values()]
+}
+
+export async function inspectTransaction(tx) {
+  if (!FIELD_HASH.test(tx)) throw new Error('Enter a valid Ethereum transaction hash.')
+  try { return await indexedTransfers(tx) }
+  catch { return archiveTransfers(tx.toLowerCase()) }
 }
 
 export const ipfsLink = cid => CID.test(cid || '') ? 'https://snapshot.4everland.link/ipfs/' + cid : ''
