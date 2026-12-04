@@ -7,9 +7,12 @@
   <meta name="theme-color" content="#f7f7f3">
   <link rel="icon" href="./brand.png" type="image/png">
   <title>MandateWatch — Treasury accountability</title>
-  <script type="module" crossorigin src="./assets/index-CJfQjRhB.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/preload-helper-PPVm8Dsz.js">
-  <link rel="stylesheet" crossorigin href="./assets/index--Ga1IsZo.css">
+  <script type="module" crossorigin src="./assets/index-DT08p9DG.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/utils-BNzqlcc-.js">
+  <link rel="modulepreload" crossorigin href="./assets/withTimeout-nPXnhupq.js">
+  <link rel="modulepreload" crossorigin href="./assets/secp256k1-d8eAvkXY.js">
+  <link rel="modulepreload" crossorigin href="./assets/chain-B0qanZ_t.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-lHgt1q_v.css">
 </head>
 <body>
   <a href="#main" class="skip">Skip to workspace</a>
@@ -20,6 +23,7 @@
         <a href="#review" data-route="review">Review desk</a>
         <a href="#governance" data-route="governance">Governance</a>
         <a href="#treasury" data-route="treasury">Treasury</a>
+        <a href="#risk" data-route="risk">Risk screen</a>
         <a href="#records" data-route="records">Assessments</a>
       </nav>
       <button id="wallet" type="button" class="button wallet">Connect wallet</button>
@@ -114,11 +118,40 @@
       <div id="record-list" class="data-section" aria-live="polite"></div>
       <article id="record-detail" class="record-detail" aria-live="polite"></article>
     </section>
+    <section id="pane-risk" data-pane="risk" hidden>
+      <div class="page-heading"><h1>Treasury risk screen</h1><p>Check a queued Balancer Safe call or a historical transfer against independently discovered mandates and nearby payments.</p></div>
+      <div id="risk-samples" class="actions" aria-label="Published risk cases"></div>
+      <div class="two-col">
+        <section class="panel">
+          <h2>Review a payment</h2>
+          <form id="risk-form">
+            <label class="field"><span>Source</span><select id="risk-kind"><option value="pending">Pending Safe transaction</option><option value="executed">Historical Ethereum transfer</option><option value="replay">Counterfactual replay of a real transfer</option></select></label>
+            <label class="field"><span>Transaction hash</span><input id="risk-hash" maxlength="66" autocomplete="off" required placeholder="0x…"></label>
+            <label class="field"><span>Safe call index or Ethereum log index</span><input id="risk-index" type="number" required min="0" max="4294967295" value="0"></label>
+            <label class="field"><span>Snapshot proposal ID (optional)</span><input id="risk-nominee" maxlength="66" autocomplete="off" placeholder="Discovery runs either way"></label>
+            <button class="button dark" type="submit">Screen on Studionet</button>
+          </form>
+          <button class="button secondary" type="button" id="risk-check-pending">Check pending report</button>
+          <p id="risk-status" role="status" aria-live="polite" class="hint"></p>
+        </section>
+        <section class="panel">
+          <h2>Public evidence</h2>
+          <form id="risk-find">
+            <label class="field"><span>Risk report ID</span><input id="risk-id" maxlength="64" autocomplete="off" required></label>
+            <button type="submit" class="button dark">Open report</button>
+          </form>
+          <button type="button" id="risk-queue" class="button secondary">Load public Safe queue</button>
+          <div id="risk-queue-result" class="data-section"></div>
+        </section>
+      </div>
+      <article class="record-detail" id="risk-result" aria-live="polite"></article>
+    </section>
   </main>
   <footer class="shell footer">
     <span>MandateWatch</span>
     <a href="https://docs.balancer.fi/concepts/governance/process.html" target="_blank" rel="noopener noreferrer">Balancer governance process</a>
     <a href="./PORTAL.md" download>Portal submission</a>
+    <a href="https://github.com/TheFarLax/MandateWatch/issues/new" target="_blank" rel="noopener noreferrer">Report a governance evidence gap</a>
     <a href="./MandateWatch.zip" download>Download source ZIP</a>
   </footer>
 </body>
